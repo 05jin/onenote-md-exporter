@@ -349,3 +349,7 @@ MigrationBackup/
 # Ionide (cross platform F# VS Code tools) working folder
 .ionide/
 /src/alxnbl.OneNoteMdExporter/Properties/launchSettings.json
+
+# Local page dumps from scripts/dump-onenote-pages.ps1
+scripts/out/
+

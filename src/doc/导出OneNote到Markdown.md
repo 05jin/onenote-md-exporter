@@ -7,9 +7,9 @@
 本仓库：<https://github.com/05jin/onenote-md-exporter>  
 上游：<https://github.com/alxnbl/onenote-md-exporter>
 
-当前这份源码已修过表格单元格里多张图片丢失的问题，见 [修改记录.md](修改记录.md)。
+当前这份源码已修过表格单元格里多张图片丢失，以及路径、过滤和失败重试，见 [修改记录.md](修改记录.md)。
 
-别人直接用时，到本仓库 Releases 下载 `OneNoteMdExporter.v1.6.1.zip`，解压后运行 `OneNoteMdExporter.exe`。发行包是自包含的，不必另装 .NET。
+别人直接用时，到本仓库 Releases 下载 `OneNoteMdExporter.v1.6.1.zip`，解压后运行 `OneNoteMdExporter.exe`。发行包是自包含的，不必另装 .NET。v1.6.1 发行包包含表格多图修复，还没有路径过滤、原标题匹配、失败重试和改用原页发布。要用这些行为，需从当前源码编译。
 
 ## 要安装什么
 
@@ -80,7 +80,7 @@ Word 需要能正常启动。未激活时，只要还能打开并完成 DocX 发
 
 可以从任意目录启动 exe。程序会转到自己所在目录，读取 `appSettings.json` 和 `pandoc\pandoc.exe`，结果写到该目录的 `Exports\`。
 
-笔记本名必须和 OneNote 里显示的完全一致。分区可以写标题，也可以写路径，例如 `xxx\新分区 1`。页面标题写 OneNote 原标题即可；旧的截断标题（前 50 字加 `...`）也能匹配。
+笔记本名必须和 OneNote 里显示的完全一致。当前源码的分区可以写标题，也可以写路径，例如 `xxx\新分区 1`。页面标题写 OneNote 原标题即可；旧的截断标题（前 50 字加 `...`）也能匹配。v1.6.1 发行包的分区过滤只看标题，页面过滤要用截断后的标题。
 
 导出整个笔记本：
 
@@ -101,6 +101,10 @@ Word 需要能正常启动。未激活时，只要还能打开并完成 DocX 发
 ```
 
 `-f 1` 是 Markdown 文件夹，`-f 2` 是 Joplin。`--no-input` 跳过设置问答。页面多、图片多时会比较慢，一页通常要经过 OneNote 发布 DocX 和 Pandoc 转换。
+
+列笔记本、整本导出、对页、合并补导、查图，可用仓库里的 `scripts\`，见 [scripts/README.md](../../scripts/README.md)。
+
+当前源码遇到很大的页面时，预处理克隆可能让 OneNote 报 `0x800706BE`。导出器会重试一次；若预处理再失败，会改用原始页面发布。不要一看到这个错误就先关掉预处理。只有自动回退仍失败时，才临时把 `DisablePageXmlPreProcessing` 设为 `true`，只导这一页，然后改回 `false`。v1.6.1 发行包没有这一步自动回退。
 
 ### 4. 导出结果长什么样
 
