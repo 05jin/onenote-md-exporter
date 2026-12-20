@@ -9,6 +9,8 @@
 
 当前这份源码已修过表格单元格里多张图片丢失的问题，见 [修改记录.md](修改记录.md)。
 
+别人直接用时，到本仓库 Releases 下载 `OneNoteMdExporter.v1.6.1.zip`，解压后运行 `OneNoteMdExporter.exe`。发行包是自包含的，不必另装 .NET。
+
 ## 要安装什么
 
 | 软件 | 是否必须 | 说明 |
