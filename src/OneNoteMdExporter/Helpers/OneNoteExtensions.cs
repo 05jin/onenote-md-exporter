@@ -178,34 +178,54 @@ namespace alxnbl.OneNoteMdExporter.Helpers
             foreach (var page in childPages)
                 ResolveUnnamedPageTitle(oneNoteApp, page);
 
-            Page pageL1Cursor = null;
-            Page pageL2Cursor = null;
+            LinkDemotedSubpages(childPages);
 
-            int position = 0;
             foreach (Page page in childPages)
             {
-                position++;
-                page.PageSectionOrder = position;
-
-                if (page.PageLevel == 1)
-                {
-                    pageL1Cursor = page;
-                }
-                else if (page.PageLevel == 2)
-                {
-                    pageL2Cursor = page;
-                    page.SetParentPage(pageL1Cursor);
-                }
-                else if (page.PageLevel == 3)
-                {
-                    page.SetParentPage(pageL2Cursor ?? pageL1Cursor); // If page level 3 under a page level 1
-                }
-
                 section.Childs.Add(page);
                 RegisterPageLinkMapping(page);
             }
 
             return childPages;
+        }
+
+        /// <summary>
+        /// A demoted subpage belongs to the nearest earlier page with a smaller indent.
+        /// A new page closes any deeper branch that started before it, including a level-3
+        /// page sitting directly under a new level-1 page.
+        /// </summary>
+        internal static void LinkDemotedSubpages(IList<Page> pages)
+        {
+            Page pageL1Cursor = null;
+            Page pageL2Cursor = null;
+            var position = 0;
+
+            foreach (Page page in pages)
+            {
+                position++;
+                page.PageSectionOrder = position;
+
+                if (page.PageLevel <= 1)
+                {
+                    pageL1Cursor = page;
+                    pageL2Cursor = null;
+                }
+                else if (page.PageLevel == 2)
+                {
+                    pageL2Cursor = page;
+                    AttachDemotedSubpage(page, pageL1Cursor);
+                }
+                else
+                {
+                    AttachDemotedSubpage(page, pageL2Cursor ?? pageL1Cursor);
+                }
+            }
+        }
+
+        private static void AttachDemotedSubpage(Page page, Page parent)
+        {
+            if (parent != null)
+                page.SetParentPage(parent);
         }
 
         /// <summary>
