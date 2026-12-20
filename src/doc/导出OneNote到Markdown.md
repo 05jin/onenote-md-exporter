@@ -1,15 +1,15 @@
 # OneNote 导出 Markdown
 
-更新日期：2026-12-20
+更新日期：2026-12-21
 
 把桌面版 OneNote 笔记本批量转成 Markdown 文件夹。工具走 OneNote → Word → Pandoc，本机离线完成。
 
 本仓库：<https://github.com/05jin/onenote-md-exporter>  
 上游：<https://github.com/alxnbl/onenote-md-exporter>
 
-当前这份源码已修过表格单元格里多张图片丢失，以及路径、过滤和失败重试，见 [修改记录.md](修改记录.md)。
+当前这份源码已修过表格单元格里多张图片丢失、路径、过滤、失败重试，以及笔记正文里的假 `<img>` 打断抽图，见 [修改记录.md](修改记录.md)。
 
-别人直接用时，到本仓库 Releases 下载 `OneNoteMdExporter.v1.6.1.zip`，解压后运行 `OneNoteMdExporter.exe`。发行包是自包含的，不必另装 .NET。v1.6.1 发行包包含表格多图修复，还没有路径过滤、原标题匹配、失败重试和改用原页发布。要用这些行为，需从当前源码编译。
+别人直接用时，到本仓库 Releases 下载 `OneNoteMdExporter.v1.6.1.zip`，解压后运行 `OneNoteMdExporter.exe`。发行包是自包含的，不必另装 .NET。v1.6.1 发行包包含表格多图修复，还没有路径过滤、原标题匹配、失败重试、改用原页发布，以及假 `<img>` 不打断抽图。要用这些行为，需从当前源码编译。
 
 ## 要安装什么
 
@@ -147,5 +147,5 @@ Obsidian 能显示导出的 HTML 表格。注意：HTML 块里的 Markdown 图�
 
 1. 先导出一个分区，确认文字、表格、图片都在。
 2. 再导出整本。页数多时放到空间足够的磁盘；在 exe 目录运行时，结果会写在该目录的 `Exports\`。
-3. 抽查图片：Markdown 里不应再出现 `AppData\Local\Temp` 这类临时路径。
+3. 抽查图片：Markdown 里不应再出现 `AppData\Local\Temp` 这类临时路径。笔记正文里如果本来就写了 `<img ...>` 或相对路径图片，导出后会原样留下，那不是 OneNote 附件。
 4. 确认无误后再考虑删 OneNote 里的原稿。工具不保证百分之百无损。

@@ -627,13 +627,14 @@ namespace alxnbl.OneNoteMdExporter.Services.Export
             
             string processImgTag(string tag, bool outputHtmlTag)
             {
-                // http://regexstorm.net/tester
-                string regexImgAttributes = "<img src=\"(?<src>[^\"]+)\".* />";
+                // src may appear after other attributes, and the tag may end with ">" or "/>".
+                Match srcMatch = Regex.Match(tag, @"\bsrc\s*=\s*""(?<src>[^""]+)""", RegexOptions.IgnoreCase);
+                // Note text can contain a literal "<img ...>" that is not a Pandoc image tag.
+                // Leave those fragments unchanged so the real images on the page can still be copied.
+                if (!srcMatch.Success)
+                    return tag;
 
-                MatchCollection matches = Regex.Matches(tag, regexImgAttributes, RegexOptions.IgnoreCase);
-                Match imgMatch = matches[0];
-
-                var panDocHtmlImgTagPath = Path.GetFullPath(imgMatch.Groups["src"].Value);
+                var panDocHtmlImgTagPath = Path.GetFullPath(srcMatch.Groups["src"].Value);
                 panDocHtmlImgTagPath = WebUtility.HtmlDecode(panDocHtmlImgTagPath);
                 Attachement imgAttach = page.ImageAttachements.Where(img => PathExtensions.PathEquals(img.ActualSourceFilePath, panDocHtmlImgTagPath)).FirstOrDefault();
 
@@ -666,7 +667,7 @@ namespace alxnbl.OneNoteMdExporter.Services.Export
             // used to consume the rest of the cell, so later images in that cell
             // stayed on the Pandoc temp path and were never copied.
             var mdContent = mdFileContent;
-            var pageTxtModified = Regex.Replace(mdContent, @"(?<imgTag><img\b[^>]*>)", delegate (Match match)
+            var pageTxtModified = Regex.Replace(mdContent, @"(?<imgTag><img\b[^>]*\bsrc\s*=\s*""[^""]+""[^>]*>)", delegate (Match match)
             {
                 var imgNestedInHtmlTable = IsInsideHtmlTableCell(mdContent, match.Index);
                 return processImgTag(match.Groups["imgTag"].Value, imgNestedInHtmlTable);
