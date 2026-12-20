@@ -1,10 +1,10 @@
 # OneNote 导出辅助脚本
 
-更新日期：2026-12-20
+更新日期：2026-12-21
 
 这些脚本配合本仓库的 OneNote Md Exporter 使用。导出本身仍走桌面 OneNote、Word 和 Pandoc。脚本负责列笔记本、启动导出、对页、合并补导结果、检查图片引用。
 
-`export-notebook.ps1` 默认先找带 `pandoc\pandoc.exe` 的 Debug 程序，没有再找发行包目录。启动时会打印实际使用的 `ExporterDir`，以及结果将写入的 `Exports` 路径。
+`export-notebook.ps1` 默认先找带 `pandoc\pandoc.exe` 的 Debug 程序，没有再找发行包目录。启动时会打印实际使用的 `ExporterDir`，以及结果将写入的根目录。当前默认根目录是 `D:\OneNote`。可用 `-OutputDir` 临时改掉，或改导出程序 `appSettings.json` 里的 `ExportRootPath`。
 
 当前源码编出来的 Debug 程序一般在：
 
@@ -45,6 +45,9 @@ powershell -NoProfile -ExecutionPolicy Bypass -File scripts\export-notebook.ps1 
 # 指定导出程序目录，补导时与主目录保持一致
 powershell -NoProfile -ExecutionPolicy Bypass -File scripts\export-notebook.ps1 -Notebook "笔记本名" -ExporterDir "导出程序目录"
 
+# 指定导出根目录
+powershell -NoProfile -ExecutionPolicy Bypass -File scripts\export-notebook.ps1 -Notebook "笔记本名" -OutputDir "D:\OneNoteExport\md-out"
+
 # 只导出一个分区，或一页
 powershell -NoProfile -ExecutionPolicy Bypass -File scripts\export-notebook.ps1 -Notebook "笔记本名" -Section "分区名"
 powershell -NoProfile -ExecutionPolicy Bypass -File scripts\export-notebook.ps1 -Notebook "笔记本名" -Section "分区名" -Page "页面标题"
@@ -65,7 +68,7 @@ py scripts\merge-exports.py "笔记本名" "主目录" "补导目录1" "补导�
 py scripts\audit-export-images.py "导出目录"
 ```
 
-导出目录指 `Exports\md\笔记本名-日期时间` 这一层，里面应有 `resources` 和以笔记本名命名的文件夹。`scripts\out\` 里的页面清单只留在本机，不进仓库。笔记本名含 Windows 非法文件名字符时，JSON 文件名会把这些字符换成 `_`。
+导出目录指 `D:\OneNote\md\笔记本名-日期时间` 这一层，里面应有 `resources` 和以笔记本名命名的文件夹。`ExportRootPath` 留空时，这一层在 exe 目录的 `Exports\md\` 下。`scripts\out\` 里的页面清单只留在本机，不进仓库。笔记本名含 Windows 非法文件名字符时，JSON 文件名会把这些字符换成 `_`。
 
 `compare-onenote-md.py` 会按导出器的规则清理分区文件夹名，默认标题最大长度 50。若改过 `PageTitleMaxLength`，把新长度作为第 4 个参数传入。
 

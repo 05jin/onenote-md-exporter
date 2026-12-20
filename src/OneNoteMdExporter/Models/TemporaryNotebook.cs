@@ -37,7 +37,10 @@ namespace alxnbl.OneNoteMdExporter.Models
 
             if (OneNoteId == null)
             {
-                OneNotePath = Path.GetFullPath(@$"{Localizer.GetString("ExportFolder")}\{Title}");
+                // Keep the temporary notebook next to the exe, not under the user export root.
+                var tempRoot = Path.GetFullPath(Localizer.GetString("ExportFolder"));
+                Directory.CreateDirectory(tempRoot);
+                OneNotePath = Path.Combine(tempRoot, Title);
 
                 // Create Temporary notebook if not exists and open at OneNote
                 oneNoteApp.OpenHierarchy(OneNotePath, null, out string tempNotebookId, CreateFileType.cftNotebook);

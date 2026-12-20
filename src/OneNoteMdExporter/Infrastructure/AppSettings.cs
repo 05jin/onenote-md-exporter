@@ -1,5 +1,8 @@
-﻿using alxnbl.OneNoteMdExporter.Models;
+﻿using alxnbl.OneNoteMdExporter.Helpers;
+using alxnbl.OneNoteMdExporter.Models;
 using Microsoft.Extensions.Configuration;
+using System;
+using System.IO;
 
 namespace alxnbl.OneNoteMdExporter.Infrastructure
 {
@@ -9,6 +12,12 @@ namespace alxnbl.OneNoteMdExporter.Infrastructure
         /*
           * Export general settings
           * */
+
+        /// <summary>
+        /// Root folder for export results. Empty keeps the default "&lt;exe folder&gt;\Exports".
+        /// Relative paths are resolved from the exe folder.
+        /// </summary>
+        public static string ExportRootPath { get; set; } = "";
 
         /// <summary>
         /// Maximum number of characters of a page title. Among this limit, title is contracted.
@@ -134,10 +143,30 @@ namespace alxnbl.OneNoteMdExporter.Infrastructure
 
         public static void LoadAppSettings()
         {
-            new ConfigurationBuilder()
+            var config = new ConfigurationBuilder()
                 .AddJsonFile("appSettings.json")
-                .Build()
-                .Get<AppSettings>();
+                .Build();
+            config.Get<AppSettings>();
+
+            var exportRoot = config["ExportRootPath"];
+            if (exportRoot != null)
+                ExportRootPath = exportRoot;
+        }
+
+        /// <summary>
+        /// Absolute export root. Empty ExportRootPath keeps "&lt;exe folder&gt;\Exports".
+        /// </summary>
+        public static string GetExportRoot()
+        {
+            if (!string.IsNullOrWhiteSpace(ExportRootPath))
+            {
+                var path = ExportRootPath.Trim();
+                if (!Path.IsPathFullyQualified(path))
+                    path = Path.Combine(AppContext.BaseDirectory, path);
+                return Path.GetFullPath(path);
+            }
+
+            return Path.GetFullPath(Localizer.GetString("ExportFolder"));
         }
     }
 }

@@ -6,7 +6,9 @@
 
   [string]$Page = '',
 
-  [string]$ExporterDir = ''
+  [string]$ExporterDir = '',
+
+  [string]$OutputDir = ''
 )
 
 $ErrorActionPreference = 'Stop'
@@ -38,12 +40,30 @@ if (-not (Test-Path -LiteralPath $pandoc)) {
   throw "找不到 pandoc: $pandoc"
 }
 
+$exportRoot = $OutputDir
+if (-not $exportRoot) {
+  $settingsPath = Join-Path $ExporterDir 'appSettings.json'
+  if (Test-Path -LiteralPath $settingsPath) {
+    $settingsText = [System.IO.File]::ReadAllText($settingsPath)
+    if ($settingsText -match '"ExportRootPath"\s*:\s*"([^"]*)"') {
+      $exportRoot = [regex]::Unescape($Matches[1])
+    }
+  }
+}
+if (-not $exportRoot) {
+  $exportRoot = Join-Path $ExporterDir 'Exports'
+} elseif (-not ($exportRoot -match '^[A-Za-z]:[\\/]' -or $exportRoot.StartsWith('\\'))) {
+  $exportRoot = Join-Path $ExporterDir $exportRoot
+}
+$exportRoot = [System.IO.Path]::GetFullPath($exportRoot)
+
 Write-Output "ExporterDir $ExporterDir"
-Write-Output "Exports 会写到 $(Join-Path $ExporterDir 'Exports')"
+Write-Output "结果会写到 $exportRoot"
 
 $exeArgs = @('-n', $Notebook, '-f', '1', '--no-input')
 if ($Section) { $exeArgs += @('-s', $Section) }
 if ($Page) { $exeArgs += @('-p', $Page) }
+if ($OutputDir) { $exeArgs += @('-o', $OutputDir) }
 
 Push-Location -LiteralPath $ExporterDir
 try {

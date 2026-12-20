@@ -43,6 +43,9 @@ namespace alxnbl.OneNoteMdExporter
 
             [Option("ignore-errors", Required = false, HelpText = "Export all notebook event in case of error")]
             public bool IgnoreErrors { get; set; }
+
+            [Option('o', "output", Required = false, HelpText = "Root folder for export results. Overrides ExportRootPath in appSettings.json")]
+            public string OutputPath { get; set; }
         }
 
         public static void Main(params string[] args)
@@ -50,7 +53,8 @@ namespace alxnbl.OneNoteMdExporter
             // Fix console encoding
             Console.OutputEncoding = System.Text.Encoding.UTF8;
 
-            // appSettings.json, pandoc and Exports are resolved from the exe folder
+            // appSettings.json and pandoc are resolved from the exe folder.
+            // Export results go to ExportRootPath, or <exe folder>\Exports when that setting is empty.
             var exeDir = AppContext.BaseDirectory;
             if (!string.IsNullOrEmpty(exeDir))
                 Directory.SetCurrentDirectory(exeDir);
@@ -72,6 +76,8 @@ namespace alxnbl.OneNoteMdExporter
         {
             AppSettings.LoadAppSettings();
             AppSettings.Debug = opts.Debug;
+            if (!string.IsNullOrWhiteSpace(opts.OutputPath))
+                AppSettings.ExportRootPath = opts.OutputPath;
 
             Log.Debug("Debug mode: {DebugMode}", AppSettings.Debug);
             InitLogger();

@@ -75,7 +75,9 @@ namespace alxnbl.OneNoteMdExporter.Services.Export
 
         private string BuildExportFolder(Notebook notebook)
         {
-            var baseFolder = @$"{Localizer.GetString("ExportFolder")}\{ExportFormatCode}\{notebook.GetNotebookPath()}-{DateTime.Now:yyyyMMdd HH-mm-ss}";
+            var exportRoot = AppSettings.GetExportRoot();
+            Directory.CreateDirectory(exportRoot);
+            var baseFolder = Path.Combine(exportRoot, ExportFormatCode, $"{notebook.GetNotebookPath()}-{DateTime.Now:yyyyMMdd HH-mm-ss}");
             var folder = baseFolder;
             var suffix = 2;
             while (Directory.Exists(folder))
