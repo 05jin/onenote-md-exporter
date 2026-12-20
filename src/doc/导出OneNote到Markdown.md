@@ -66,7 +66,7 @@ Word 需要能正常启动。未激活时，只要还能打开并完成 DocX 发
 
 `D:\OneNoteExport\onenote-md-exporter\src\OneNoteMdExporter\bin\Debug\net10.0-windows7.0\win-x86\OneNoteMdExporter.exe`
 
-运行时当前目录必须是 exe 所在目录，因为程序按相对路径找 `pandoc\pandoc.exe` 和 `appSettings.json`。导出结果默认写到该目录下的 `Exports\`。
+程序按 exe 所在目录找 `pandoc\pandoc.exe` 和 `appSettings.json`。导出结果默认写到该目录下的 `Exports\`。
 
 ### 2. 交互导出
 
@@ -78,7 +78,9 @@ Word 需要能正常启动。未激活时，只要还能打开并完成 DocX 发
 
 ### 3. 命令行导出
 
-在 exe 所在目录执行。笔记本名、分区名、页面名必须和 OneNote 里显示的标题完全一致。
+可以从任意目录启动 exe。程序会转到自己所在目录，读取 `appSettings.json` 和 `pandoc\pandoc.exe`，结果写到该目录的 `Exports\`。
+
+笔记本名必须和 OneNote 里显示的完全一致。分区可以写标题，也可以写路径，例如 `xxx\新分区 1`。页面标题写 OneNote 原标题即可；旧的截断标题（前 50 字加 `...`）也能匹配。
 
 导出整个笔记本：
 
@@ -103,7 +105,7 @@ Word 需要能正常启动。未激活时，只要还能打开并完成 DocX 发
 ### 4. 导出结果长什么样
 
 ```text
-Exports\md\笔记本名-日期时间\
+Exports\md\笔记本名-日期时间秒\
   resources\          图片和附件
   笔记本名\
     分区\

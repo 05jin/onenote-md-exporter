@@ -50,7 +50,7 @@ namespace alxnbl.OneNoteMdExporter.Services.Export
 
         public NotebookExportResult ExportNotebook(Notebook notebook, string sectionNameFilter = "", string pageNameFilter = "")
         {
-            notebook.ExportFolder = @$"{Localizer.GetString("ExportFolder")}\{ExportFormatCode}\{notebook.GetNotebookPath()}-{DateTime.Now:yyyyMMdd HH-mm}";
+            notebook.ExportFolder = BuildExportFolder(notebook);
             CleanUpFolder(notebook);
 
             // Initialize hierarchy of the notebook from OneNote APIs
@@ -73,6 +73,19 @@ namespace alxnbl.OneNoteMdExporter.Services.Export
 
         public abstract NotebookExportResult ExportNotebookInTargetFormat(Notebook notebook, string sectionNameFilter = "", string pageNameFilter = "");
 
+        private string BuildExportFolder(Notebook notebook)
+        {
+            var baseFolder = @$"{Localizer.GetString("ExportFolder")}\{ExportFormatCode}\{notebook.GetNotebookPath()}-{DateTime.Now:yyyyMMdd HH-mm-ss}";
+            var folder = baseFolder;
+            var suffix = 2;
+            while (Directory.Exists(folder))
+            {
+                folder = baseFolder + "-" + suffix;
+                suffix++;
+            }
+            return folder;
+        }
+
         private static void CleanUpFolder(Notebook notebook)
         {
             // Cleanup Notebook export folder
@@ -93,10 +106,11 @@ namespace alxnbl.OneNoteMdExporter.Services.Export
         /// <param name="page"></param>
         /// <param name="retry">True if the execution is caused by a retry after an error on the page</param>
         /// <returns>True if the export finished with success</returns>
-        protected bool ExportPage(Page page, bool retry = false)
+        protected bool ExportPage(Page page, bool retry = false, bool skipPreProcessing = false)
         {
             try
             {
+                page.Attachements.Clear();
                 OneNoteApp.Instance.GetPageContent(page.OneNoteId, out var xmlPageContentStr, PageInfo.piBinaryDataFileType);
 
                 // Alternative : return page content without binaries
@@ -110,7 +124,8 @@ namespace alxnbl.OneNoteMdExporter.Services.Export
                 // Suffix page title
                 EnsurePageUniquenessPerSection(page);
 
-                if (!AppSettings.DisablePageXmlPreProcessing)
+                page.OverrideOneNoteId = null;
+                if (!skipPreProcessing && !AppSettings.DisablePageXmlPreProcessing)
                 {
                     // Make various OneNote XML fixes before page export
                     page.OverrideOneNoteId = PageXmlPreProcessing(xmlPageContent);
@@ -196,42 +211,57 @@ namespace alxnbl.OneNoteMdExporter.Services.Export
             }
             catch (Exception ex)
             {
-                if (ex.Message.Contains("0x800706BE"))
+                var message = ex.Message ?? string.Empty;
+                var pageLabel = page.OneNoteId ?? page.Id;
+                var transient = message.Contains("0x800706BE") || message.Contains("0x800706BA") || message.Contains("0x8001010A");
+                var preprocessingFailed = !skipPreProcessing
+                    && !AppSettings.DisablePageXmlPreProcessing
+                    && (message.Contains("0x80042001") || message.Contains("0x80042014"));
+
+                if (!retry && transient)
                 {
-                    LogError(page, ex, string.Format(Localizer.GetString("ErrorDuringPageProcessingIsOneNoteRunning"), page.TitleWithPageLevelTabulation, page.Id, ex.Message));
-                }
-                else if (ex.Message.Contains("0x800706BA")) // Server RPC not available, occurs after a crash of OneNote
-                {
-                    if (!retry)
+                    var delayBeforeRetrySeconds = 10;
+                    LogError(page, ex, string.Format(Localizer.GetString("ErrorDuringPageProcessingRetryInProgress"), page.TitleWithPageLevelTabulation, pageLabel, message, delayBeforeRetrySeconds));
+
+                    if (message.Contains("0x800706BA") || message.Contains("0x800706BE"))
                     {
-                        // 1st attempt, reinit OneNote connector and make a 2nd try
-
-                        var delayBeforeRetrySeconds = 10;
-                        LogError(page, ex, string.Format(Localizer.GetString("ErrorDuringPageProcessingRetryInProgress"), page.TitleWithPageLevelTabulation, page.Id, ex.Message, delayBeforeRetrySeconds));
-
-                        // Recreate OneNote COM component to avoid "Server RPC not available" errors
                         OneNoteApp.CleanUp();
                         Thread.Sleep(delayBeforeRetrySeconds * 1000);
                         OneNoteApp.RenewInstance();
-
-                        var retrySuccess = ExportPage(page, true);
-                        if (retrySuccess)
-                        {
-                            Log.Information($"Page '{page.GetPageFileRelativePath(AppSettings.MdMaxFileLength)}': {Localizer.GetString("SuccessPageExportAfterRetry")}");
-                            return true;
-                        }
-                        else
-                            LogError(page, ex, string.Format(Localizer.GetString("ErrorDuringPageProcessing"), page.TitleWithPageLevelTabulation, page.Id, ex.Message));
                     }
                     else
                     {
-                        LogError(page, ex, string.Format(Localizer.GetString("ErrorDuringPageProcessing"), page.TitleWithPageLevelTabulation, page.Id, ex.Message));
+                        Thread.Sleep(delayBeforeRetrySeconds * 1000);
                     }
+
+                    if (ExportPage(page, true, skipPreProcessing))
+                    {
+                        Log.Information($"Page '{page.GetPageFileRelativePath(AppSettings.MdMaxFileLength)}': {Localizer.GetString("SuccessPageExportAfterRetry")}");
+                        return true;
+                    }
+
+                    LogError(page, ex, string.Format(Localizer.GetString("ErrorDuringPageProcessing"), page.TitleWithPageLevelTabulation, pageLabel, message));
+                    return false;
                 }
-                else
+
+                if (!skipPreProcessing && preprocessingFailed)
                 {
-                    LogError(page, ex, string.Format(Localizer.GetString("ErrorDuringPageProcessing"), page.TitleWithPageLevelTabulation, page.Id, ex.Message));
+                    Log.Warning($"Page '{page.GetPageFileRelativePath(AppSettings.MdMaxFileLength)}' [{pageLabel}]: preprocessing failed ({message}). Retrying with the original page.");
+                    page.OverrideOneNoteId = null;
+                    if (ExportPage(page, false, true))
+                    {
+                        Log.Information($"Page '{page.GetPageFileRelativePath(AppSettings.MdMaxFileLength)}': {Localizer.GetString("SuccessPageExportAfterRetry")}");
+                        return true;
+                    }
+
+                    LogError(page, ex, string.Format(Localizer.GetString("ErrorDuringPageProcessing"), page.TitleWithPageLevelTabulation, pageLabel, message));
+                    return false;
                 }
+
+                if (message.Contains("0x800706BE"))
+                    LogError(page, ex, string.Format(Localizer.GetString("ErrorDuringPageProcessingIsOneNoteRunning"), page.TitleWithPageLevelTabulation, pageLabel, message));
+                else
+                    LogError(page, ex, string.Format(Localizer.GetString("ErrorDuringPageProcessing"), page.TitleWithPageLevelTabulation, pageLabel, message));
 
                 return false;
             }

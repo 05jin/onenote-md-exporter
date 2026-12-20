@@ -50,6 +50,11 @@ namespace alxnbl.OneNoteMdExporter
             // Fix console encoding
             Console.OutputEncoding = System.Text.Encoding.UTF8;
 
+            // appSettings.json, pandoc and Exports are resolved from the exe folder
+            var exeDir = AppContext.BaseDirectory;
+            if (!string.IsNullOrEmpty(exeDir))
+                Directory.SetCurrentDirectory(exeDir);
+
             // Run main app code
             Parser.Default.ParseArguments<Options>(args)
                    .WithParsed(options =>

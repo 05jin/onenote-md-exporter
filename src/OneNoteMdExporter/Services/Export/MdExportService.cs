@@ -77,7 +77,7 @@ namespace alxnbl.OneNoteMdExporter.Services.Export
             var result = new NotebookExportResult();
 
             // Get all sections and section groups, or the one specified in parameter if any
-            var sections = notebook.GetSections().Where(s => string.IsNullOrEmpty(sectionNameFilter) || s.Title == sectionNameFilter).ToList();
+            var sections = notebook.GetSections().Where(s => s.MatchesSectionFilter(sectionNameFilter)).ToList();
 
             Log.Information(String.Format(Localizer.GetString("FoundXSections"), sections.Count));
 
@@ -95,7 +95,7 @@ namespace alxnbl.OneNoteMdExporter.Services.Export
                     throw new InvalidOperationException("Cannot call ExportSection on section group with MdExport");
 
                 // Get pages list and collect metadata
-                var pages = OneNoteApp.Instance.FillSectionPages(section).Where(p => string.IsNullOrEmpty(pageNameFilter) || p.Title == pageNameFilter).ToList();
+                var pages = OneNoteApp.Instance.FillSectionPages(section).Where(p => p.MatchesPageFilter(pageNameFilter)).ToList();
                 allPages.AddRange(pages);
             }
 

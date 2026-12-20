@@ -47,12 +47,37 @@ namespace alxnbl.OneNoteMdExporter.Models
         public string GetPath(int pageTitleMaxLength)
         {
             if (Parent == null)
-                return Title.RemoveInvalidFileNameChars().Left(pageTitleMaxLength);
+                return Title.ToSafeFileName(pageTitleMaxLength);
             else
-                return Path.Combine(Parent.GetPath(pageTitleMaxLength), Title.RemoveInvalidFileNameChars().Left(pageTitleMaxLength));
+                return Path.Combine(Parent.GetPath(pageTitleMaxLength), Title.ToSafeFileName(pageTitleMaxLength));
         }
 
         public string GetAbsolutePath(int pageTitleMaxLength) => string.Concat("\\", GetPath(pageTitleMaxLength));
+
+        /// <summary>
+        /// Section path made of OneNote titles, without the notebook name.
+        /// Example: xxx\新分区 1
+        /// </summary>
+        public string GetTitlePath()
+        {
+            if (Parent == null || Parent.Parent == null)
+                return Title;
+            return Parent.GetTitlePath() + "\\" + Title;
+        }
+
+        public bool MatchesSectionFilter(string sectionNameFilter)
+        {
+            if (string.IsNullOrEmpty(sectionNameFilter))
+                return true;
+
+            var filter = sectionNameFilter.Replace('/', '\\').Trim('\\');
+            if (Title == filter)
+                return true;
+
+            var path = GetTitlePath();
+            return path.Equals(filter, StringComparison.OrdinalIgnoreCase)
+                || path.EndsWith("\\" + filter, StringComparison.OrdinalIgnoreCase);
+        }
 
 
         public int GetLevel()
@@ -77,7 +102,7 @@ namespace alxnbl.OneNoteMdExporter.Models
         public string GetNotebookPath()
         {
             if (Parent == null)
-                return Title.RemoveInvalidFileNameChars();
+                return Title.ToSafeFileName();
             else
                 return Parent.GetNotebookPath();
         }

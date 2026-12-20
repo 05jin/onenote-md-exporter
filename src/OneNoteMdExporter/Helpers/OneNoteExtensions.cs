@@ -87,22 +87,26 @@ namespace alxnbl.OneNoteMdExporter.Helpers
             _ = DateTime.TryParse(element.Attribute("lastModifiedTime").Value, out var lastModificationDate);
             _ = int.TryParse(element.Attribute("pageLevel").Value, out var pageLevel);
 
-            var title = element.Attribute("name").Value;
+            var originalTitle = element.Attribute("name").Value;
+            var title = originalTitle;
 
             // Limit title max size, especially for notes with no title where the 1st paragraph is returned as a title
             if (title.Length > AppSettings.PageTitleMaxLength)
                 title = new string(title.Take(AppSettings.PageTitleMaxLength).ToArray()) + "...";
 
-            var page = new Page(parentSection)
+            return new Page(parentSection)
             {
                 OneNoteId = pageId,
                 Title = title,
+                OriginalTitle = originalTitle,
                 PageLevel = pageLevel,
                 CreationDate = creationDate,
                 LastModificationDate = lastModificationDate
             };
+        }
 
-            // Register page mapping with programmatic ID
+        private static void RegisterPageLinkMapping(Page page)
+        {
             try
             {
                 OneNoteApp.Instance.GetHyperlinkToObject(page.OneNoteId, null, out string pageLink);
@@ -118,8 +122,6 @@ namespace alxnbl.OneNoteMdExporter.Helpers
             {
                 Log.Warning($"Failed to generate programmatic ID for page {page.Title}: {ex.Message}");
             }
-
-            return page;
         }
 
 
@@ -173,6 +175,8 @@ namespace alxnbl.OneNoteMdExporter.Helpers
                 .Where(e => e.Attribute("isRecycleBin") == null && e.Attribute("isDeletedPages") == null);
 
             var childPages = xmlPages.Select(xmlP => xmlP.GetPage(section)).ToList();
+            foreach (var page in childPages)
+                ResolveUnnamedPageTitle(oneNoteApp, page);
 
             Page pageL1Cursor = null;
             Page pageL2Cursor = null;
@@ -198,9 +202,49 @@ namespace alxnbl.OneNoteMdExporter.Helpers
                 }
 
                 section.Childs.Add(page);
+                RegisterPageLinkMapping(page);
             }
 
             return childPages;
+        }
+
+        /// <summary>
+        /// OneNote hierarchy sometimes returns a placeholder title while the page XML still has the real title.
+        /// </summary>
+        private static void ResolveUnnamedPageTitle(Application oneNoteApp, Page page)
+        {
+            if (!IsPlaceholderTitle(page.OriginalTitle))
+                return;
+
+            try
+            {
+                oneNoteApp.GetPageContent(page.OneNoteId, out var xmlPageContentStr, PageInfo.piBasic);
+                var xmlName = XDocument.Parse(xmlPageContentStr).Root?.Attribute("name")?.Value;
+                if (string.IsNullOrWhiteSpace(xmlName) || xmlName == page.OriginalTitle)
+                    return;
+
+                page.OriginalTitle = xmlName;
+                page.Title = xmlName.Length > AppSettings.PageTitleMaxLength
+                    ? xmlName.Substring(0, AppSettings.PageTitleMaxLength) + "..."
+                    : xmlName;
+            }
+            catch (Exception ex)
+            {
+                Log.Warning($"Failed to resolve page title for {page.OneNoteId}: {ex.Message}");
+            }
+        }
+
+        private static bool IsPlaceholderTitle(string title)
+        {
+            if (string.IsNullOrWhiteSpace(title))
+                return true;
+
+            return title.Equals("未命名", StringComparison.OrdinalIgnoreCase)
+                || title.Equals("Untitled", StringComparison.OrdinalIgnoreCase)
+                || title.Equals("Untitled page", StringComparison.OrdinalIgnoreCase)
+                || title.Equals("Sans titre", StringComparison.OrdinalIgnoreCase)
+                || title.Equals("Sin título", StringComparison.OrdinalIgnoreCase)
+                || title.Equals("Sin titulo", StringComparison.OrdinalIgnoreCase);
         }
     }
 }

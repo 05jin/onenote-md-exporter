@@ -28,7 +28,11 @@ namespace alxnbl.OneNoteMdExporter.Services
                 Directory.Delete(tmpDir, true);
             Directory.CreateDirectory(tmpDir);
 
-            var pandocPath = @"pandoc\pandoc.exe";
+            var pandocPath = Path.Combine(AppContext.BaseDirectory, "pandoc", "pandoc.exe");
+            if (!File.Exists(pandocPath))
+                pandocPath = Path.Combine(AppContext.BaseDirectory, "pandoc.exe");
+            if (!File.Exists(pandocPath))
+                pandocPath = @"pandoc\pandoc.exe";
             if (!File.Exists(pandocPath))
                 pandocPath = "pandoc.exe";
 

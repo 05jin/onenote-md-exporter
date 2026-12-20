@@ -8,6 +8,11 @@ namespace alxnbl.OneNoteMdExporter.Models
 {
     public class Page(Section parent) : Node(parent)
     {
+        /// <summary>
+        /// Title as stored in OneNote, before PageTitleMaxLength truncation.
+        /// </summary>
+        public string OriginalTitle { get; set; }
+
         public int PageLevel { get; set; }
 
         public Page ParentPage { get; private set; }
@@ -33,7 +38,14 @@ namespace alxnbl.OneNoteMdExporter.Models
             } 
         }
         public string TitleWithNoInvalidChars(int maxLength)
-            => Title.RemoveInvalidFileNameChars().TrimEnd().Left(maxLength); // TrimEnd -> Fix https://github.com/alxnbl/onenote-md-exporter/issues/93
+            => Title.ToSafeFileName(maxLength); // TrimEnd -> Fix https://github.com/alxnbl/onenote-md-exporter/issues/93
+
+        public bool MatchesPageFilter(string pageNameFilter)
+        {
+            if (string.IsNullOrEmpty(pageNameFilter))
+                return true;
+            return Title == pageNameFilter || OriginalTitle == pageNameFilter;
+        }
 
         public IList<Attachement> Attachements { get; set; } = [];
         public IList<Attachement> ImageAttachements { get => Attachements.Where(a => a.Type == AttachementType.Image).ToList(); }
