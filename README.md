@@ -1,5 +1,7 @@
 **OneNote Md Exporter** is a console application running on Windows that exports your OneNote notebooks in different markdown formats.
 
+第一次使用请看中文说明：[src/doc/使用说明.md](src/doc/使用说明.md)。
+
 This tool is usefull to :
 * evaluate or migrate to an alternative Knowledge Management Software like Joplin, Obsidian or other softwares based on Markdown format
 * backup your OneNote Notebooks in an interoperable and open file format

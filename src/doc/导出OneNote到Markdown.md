@@ -2,6 +2,8 @@
 
 更新日期：2026-12-21
 
+第一次用先看 [使用说明.md](使用说明.md)，按「准备程序 → 先导一页 → 整本导出 → 核对」做。本篇写安装细节、命令和设置。
+
 把桌面版 OneNote 笔记本批量转成 Markdown 文件夹。工具走 OneNote → Word → Pandoc，本机离线完成。
 
 本仓库：<https://github.com/05jin/onenote-md-exporter>  

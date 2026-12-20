@@ -2,7 +2,7 @@
 
 更新日期：2026-12-21
 
-这些脚本配合本仓库的 OneNote Md Exporter 使用。导出本身仍走桌面 OneNote、Word 和 Pandoc。脚本负责列笔记本、启动导出、对页、合并补导结果、检查图片引用。
+第一次导出先看 [src/doc/使用说明.md](../src/doc/使用说明.md)。这些脚本配合本仓库的 OneNote Md Exporter 使用。导出本身仍走桌面 OneNote、Word 和 Pandoc。脚本负责列笔记本、启动导出、对页、合并补导结果、检查图片引用。
 
 `export-notebook.ps1` 默认先找带 `pandoc\pandoc.exe` 的 Debug 程序，没有再找发行包目录。启动时会打印实际使用的 `ExporterDir`，以及结果将写入的根目录。当前默认根目录是 `D:\OneNote`。可用 `-OutputDir` 临时改掉，或改导出程序 `appSettings.json` 里的 `ExportRootPath`。
 
