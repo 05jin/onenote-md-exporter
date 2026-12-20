@@ -1,0 +1,143 @@
+# OneNote 导出 Markdown
+
+更新日期：2026-12-20
+
+把桌面版 OneNote 笔记本批量转成 Markdown 文件夹。工具走 OneNote → Word → Pandoc，本机离线完成。
+
+本仓库：<https://github.com/05jin/onenote-md-exporter>  
+上游：<https://github.com/alxnbl/onenote-md-exporter>
+
+当前这份源码已修过表格单元格里多张图片丢失的问题，见 [修改记录.md](修改记录.md)。
+
+## 要安装什么
+
+| 软件 | 是否必须 | 说明 |
+| --- | --- | --- |
+| Windows 10 及以上 | 必须 | 工具只跑 Windows |
+| 桌面版 OneNote 2013+ | 必须 | 商店版「OneNote for Windows 10」不行。路径一般是 `C:\Program Files\Microsoft Office\root\Office16\ONENOTE.EXE` |
+| 桌面版 Word 2013+ | 必须 | OneNote 先把页面发布成 DocX，没有 Word 导不出 |
+| Pandoc | 必须 | 官方发行包已带。从源码编译时，要把 `pandoc.exe` 解压到 `src/OneNoteMdExporter/pandoc/` |
+| .NET 10 | 看用法 | 官方发行包是自包含的，运行不必另装。从源码编译需要 .NET 10 SDK |
+| Visual Studio / MSBuild | 仅编译 | `dotnet build` 处理不了 OneNote 的 COM 引用，要用 Visual Studio 的 MSBuild |
+
+### 已有 OneNote 时怎么补 Word
+
+导出依赖桌面 OneNote 和桌面 Word 同时可用。笔记本已经在当前 OneNote 里时，不要为了装 Word 去卸载 OneNote。
+
+和现有 Click-to-Run OneNote 能共存、不必先卸 OneNote 的，是同一通道的零售/订阅桌面版，例如：
+
+- Microsoft 365 个人版 / 家庭版
+- Word 2024 零售版
+- Office 家庭版 2024 / 家庭和业务版 2024
+
+位数要一致，这台机器是 64 位。批量授权的 LTSC / 批量版通道不同，容易和当前 OneNote 冲突。
+
+Word 需要能正常启动。未激活时，只要还能打开并完成 DocX 发布，导出仍可进行。
+
+### 这台机器当前环境
+
+- OneNote：`Microsoft OneNote - zh-cn`，`16.0.20625`，桌面版
+- Word：随 `Microsoft 365 企业应用版 - zh-cn` 安装
+- .NET SDK：`10.0.401`
+- MSBuild：Visual Studio Community 2026
+- 源码：`D:\OneNoteExport\onenote-md-exporter`
+
+## 怎么导出
+
+### 1. 准备
+
+1. 打开桌面版 OneNote，确认要导出的笔记本已经加载。
+2. 确认 Word 能启动。
+3. 工具和 OneNote 都用普通权限启动，不要用管理员身份。
+4. 导出前自己留一份 OneNote 备份。密码分区要先解锁；手写内容不会正确导出。
+
+从源码编译：
+
+```powershell
+# 解压 pandoc.exe 到 src\OneNoteMdExporter\pandoc\
+& "d:\Program Files\Microsoft Visual Studio\18\Community\MSBuild\Current\Bin\MSBuild.exe" `
+  "D:\OneNoteExport\onenote-md-exporter\src\OneNoteMdExporter\OneNoteMdExporter.csproj" `
+  /p:Configuration=Debug /p:Platform=AnyCPU
+```
+
+编好的程序：
+
+`D:\OneNoteExport\onenote-md-exporter\src\OneNoteMdExporter\bin\Debug\net10.0-windows7.0\win-x86\OneNoteMdExporter.exe`
+
+运行时当前目录必须是 exe 所在目录，因为程序按相对路径找 `pandoc\pandoc.exe` 和 `appSettings.json`。导出结果默认写到该目录下的 `Exports\`。
+
+### 2. 交互导出
+
+1. 进入 exe 所在目录，启动 `OneNoteMdExporter.exe`
+2. 选笔记本
+3. 格式选 `1`，即 Markdown 文件夹
+4. 需要时改高级设置
+5. 等导出结束，资源管理器会打开结果目录
+
+### 3. 命令行导出
+
+在 exe 所在目录执行。笔记本名、分区名、页面名必须和 OneNote 里显示的标题完全一致。
+
+导出整个笔记本：
+
+```powershell
+.\OneNoteMdExporter.exe -n "笔记本名" -f 1 --no-input
+```
+
+只导出一个分区：
+
+```powershell
+.\OneNoteMdExporter.exe -n "笔记本名" -f 1 -s "分区名" --no-input
+```
+
+只导出一页：
+
+```powershell
+.\OneNoteMdExporter.exe -n "笔记本名" -f 1 -s "分区名" -p "页面标题" --no-input
+```
+
+`-f 1` 是 Markdown 文件夹，`-f 2` 是 Joplin。`--no-input` 跳过设置问答。页面多、图片多时会比较慢，一页通常要经过 OneNote 发布 DocX 和 Pandoc 转换。
+
+### 4. 导出结果长什么样
+
+```text
+Exports\md\笔记本名-日期时间\
+  resources\          图片和附件
+  笔记本名\
+    分区\
+      页面.md
+      父页面\
+        子页面.md
+```
+
+常用设置在 `appSettings.json`：
+
+| 设置 | 当前默认 | 含义 |
+| --- | --- | --- |
+| `PanDocMarkdownFormat` | `gfm` | GitHub 风格 Markdown |
+| `OneNoteLinksHandling` | `ConvertToWikilink` | 内部链接转成 `[[页面]]`，适合 Obsidian |
+| `ProcessingOfPageHierarchy` | `HierarchyAsFolderTree` | 子页面放进父页面文件夹 |
+| `ResourceFolderLocation` | `RootFolder` | 图片集中放在导出根目录的 `resources` |
+| `UseHtmlStyling` | `true` | 保留颜色等 HTML 样式 |
+
+## 导出后能看到什么
+
+| 内容 | 结果 |
+| --- | --- |
+| 分区 / 分区组 | 变成文件夹 |
+| 普通段落、列表、链接 | Markdown |
+| 简单表格 | Markdown 表格 |
+| 复杂表格、合并单元格 | HTML `<table>` |
+| 图片、附件 | 复制到 `resources`，正文里改成本地引用 |
+| 字体颜色、背景色 | HTML，需要编辑器支持 |
+| 手写 | 基本丢失 |
+| 密码分区 | 未解锁则丢失 |
+
+Obsidian 能显示导出的 HTML 表格。注意：HTML 块里的 Markdown 图片语法通常不会渲染，所以表格单元格里的图会保持 `<img>`。HTML 块中间也不要插入空行。
+
+## 建议顺序
+
+1. 先导出一个分区，确认文字、表格、图片都在。
+2. 再导出整本。页数多时放到空间足够的磁盘；在 exe 目录运行时，结果会写在该目录的 `Exports\`。
+3. 抽查图片：Markdown 里不应再出现 `AppData\Local\Temp` 这类临时路径。
+4. 确认无误后再考虑删 OneNote 里的原稿。工具不保证百分之百无损。
