@@ -632,23 +632,15 @@ namespace alxnbl.OneNoteMdExporter.Services.Export
                     return $"![{refLabel}]({attachRef})";
             }
 
-            // Match <IMG> tags and any html cell tags arround
-            string pattern = @"(?<cellTagStart><(?:td|th)\b[^>]*>(?:(?!<\/(?:td|th)>)[\s\S])*?)?(?<imgTag><img\b[^>]*>)(?<cellTagEnd>(?:(?!<\/(?:td|th)>)[\s\S])*?<\/(?:td|th)>)?";
-
-            var pageTxtModified = Regex.Replace(mdFileContent, pattern, delegate (Match match)
+            // Rewrite each <img> on its own. Matching the surrounding <td>/<th>
+            // used to consume the rest of the cell, so later images in that cell
+            // stayed on the Pandoc temp path and were never copied.
+            var mdContent = mdFileContent;
+            var pageTxtModified = Regex.Replace(mdContent, @"(?<imgTag><img\b[^>]*>)", delegate (Match match)
             {
-                string imageTag = match.ToString();
-
-                Group cellTagStart = match.Groups["cellTagStart"];
-                Group imgTag = match.Groups["imgTag"];
-                Group cellTagEnd = match.Groups["cellTagEnd"];
-
-                var imgNestedInHtmlTable = cellTagStart.Success || cellTagEnd.Success;
-
-                var newImg = processImgTag(imageTag, imgNestedInHtmlTable);
-
-                return $"{cellTagStart.Value}{newImg}{cellTagEnd.Value}";
-            });
+                var imgNestedInHtmlTable = IsInsideHtmlTableCell(mdContent, match.Index);
+                return processImgTag(match.Groups["imgTag"].Value, imgNestedInHtmlTable);
+            }, RegexOptions.IgnoreCase);
 
 
             // Move attachments file into output resource folder and delete tmp file
@@ -666,6 +658,25 @@ namespace alxnbl.OneNoteMdExporter.Services.Export
             {
                 mdFileContent = pageTxtModified;
             }
+        }
+
+        /// <summary>
+        /// True when <paramref name="index"/> is inside an unclosed td or th.
+        /// Images in HTML table cells must stay as img tags, because Markdown
+        /// image syntax is not rendered inside HTML.
+        /// </summary>
+        private static bool IsInsideHtmlTableCell(string content, int index)
+        {
+            var before = content.Substring(0, index);
+            var lastOpen = -1;
+            foreach (Match open in Regex.Matches(before, @"<(?:td|th)\b", RegexOptions.IgnoreCase))
+                lastOpen = open.Index;
+
+            var lastClose = -1;
+            foreach (Match close in Regex.Matches(before, @"</(?:td|th)\s*>", RegexOptions.IgnoreCase))
+                lastClose = close.Index;
+
+            return lastOpen >= 0 && lastOpen > lastClose;
         }
 
         /// <summary>
