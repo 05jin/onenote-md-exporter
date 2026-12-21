@@ -34,12 +34,7 @@ namespace alxnbl.OneNoteMdExporter.Services.Export
                 var defaultPath = Path.Combine(page.GetNotebook().ExportFolder, page.GetPageFileRelativePath(AppSettings.MdMaxFileLength) + ".md");
 
                 if (AppSettings.ProcessingOfPageHierarchy == PageHierarchyEnum.HierarchyAsFolderTree)
-                {
-                    if (page.ParentPage != null)
-                        return Path.Combine(Path.ChangeExtension(GetPageMdFilePath(page.ParentPage), null), page.TitleWithNoInvalidChars(AppSettings.MdMaxFileLength) + ".md");
-                    else
-                        return defaultPath;
-                }
+                    return GetFolderTreeMdFilePath(page, defaultPath);
                 else if (AppSettings.ProcessingOfPageHierarchy == PageHierarchyEnum.HierarchyAsPageTitlePrefix)
                 {
                     if (page.ParentPage != null)
@@ -54,6 +49,37 @@ namespace alxnbl.OneNoteMdExporter.Services.Export
             {
                 return page.OverridePageFilePath;
             }
+        }
+
+        /// <summary>
+        /// A page with children lives in a folder of the same name, together with those children.
+        /// A page without children stays as a sibling md file in its container folder.
+        /// </summary>
+        private string GetFolderTreeMdFilePath(Page page, string defaultPath)
+        {
+            var container = page.ParentPage == null
+                ? Path.GetDirectoryName(defaultPath)
+                : Path.GetDirectoryName(GetPageMdFilePath(page.ParentPage));
+            var safeTitle = page.TitleWithNoInvalidChars(AppSettings.MdMaxFileLength);
+
+            if (page.ChildPages.Any())
+                return Path.Combine(container, safeTitle, safeTitle + ".md");
+
+            return Path.Combine(container, safeTitle + ".md");
+        }
+
+        protected override string BuildDuplicatePageFilePath(Page page, string pageFilePath, int suffix)
+        {
+            if (AppSettings.ProcessingOfPageHierarchy == PageHierarchyEnum.HierarchyAsFolderTree
+                && page.ChildPages.Any())
+            {
+                var folder = Path.GetDirectoryName(pageFilePath);
+                var parentDir = Path.GetDirectoryName(folder);
+                var name = page.TitleWithNoInvalidChars(AppSettings.MdMaxFileLength) + "-" + suffix;
+                return Path.Combine(parentDir, name, name + ".md");
+            }
+
+            return base.BuildDuplicatePageFilePath(page, pageFilePath, suffix);
         }
 
         protected override string GetAttachmentFilePath(Attachement attachment)

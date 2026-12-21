@@ -123,6 +123,7 @@ D:\OneNote\md\笔记本名-日期时间秒\
     分区\
       页面.md
       父页面\
+        父页面.md
         子页面.md
 ```
 
@@ -132,7 +133,7 @@ D:\OneNote\md\笔记本名-日期时间秒\
 | --- | --- | --- |
 | `PanDocMarkdownFormat` | `gfm` | GitHub 风格 Markdown |
 | `OneNoteLinksHandling` | `ConvertToWikilink` | 内部链接转成 `[[页面]]`，适合 Obsidian |
-| `ProcessingOfPageHierarchy` | `HierarchyAsFolderTree` | 子页面放进父页面文件夹 |
+| `ProcessingOfPageHierarchy` | `HierarchyAsFolderTree` | 有子页时，父页和子页都放进父页同名文件夹 |
 | `ResourceFolderLocation` | `RootFolder` | 图片集中放在导出根目录的 `resources` |
 | `ExportRootPath` | `D:\OneNote` | 导出根目录。结果写到 `<根目录>\md\笔记本名-日期时间`。留空则写到 exe 目录下的 `Exports` |
 | `UseHtmlStyling` | `true` | 保留颜色等 HTML 样式 |

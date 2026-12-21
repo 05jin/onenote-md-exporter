@@ -750,6 +750,9 @@ namespace alxnbl.OneNoteMdExporter.Services.Export
         /// </summary>
         /// <param name="page">The parent Page</param>
         /// <param name="attach">The attachment</param>
+        protected virtual string BuildDuplicatePageFilePath(Page page, string pageFilePath, int suffix)
+            => $"{Path.ChangeExtension(pageFilePath, null)}-{suffix}.md";
+
         private void EnsurePageUniquenessPerSection(Page page)
         {
             var notUseFileNameFound = false;
@@ -759,7 +762,7 @@ namespace alxnbl.OneNoteMdExporter.Services.Export
             while (!notUseFileNameFound)
             {
                 var candidateFilePath = cmpt == 0 ? pageFilePath :
-                    $"{Path.ChangeExtension(pageFilePath, null)}-{cmpt}.md";
+                    BuildDuplicatePageFilePath(page, pageFilePath, cmpt);
 
                 var attachmentFileNameAlreadyUsed = page.Parent.Childs.OfType<Page>().Any(p => p != page && PathExtensions.PathEquals(GetPageMdFilePath(p), candidateFilePath));
 
